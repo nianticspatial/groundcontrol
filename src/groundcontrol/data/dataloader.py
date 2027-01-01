@@ -7,7 +7,6 @@ import torch
 import torch.nn.functional as F
 from omegaconf import DictConfig, ListConfig, OmegaConf
 
-from groundcontrol.data.av2_dataset import ArgoverseDataset
 from groundcontrol.data.metropolis_dataset import MetropolisDataset
 
 
@@ -36,6 +35,8 @@ def get_datasets(datasets_config: DictConfig, mode: str):
         if datasets_config.get("satellite_dir") is not None:
             ds_config.satellite_dir = datasets_config.satellite_dir
         if ds_name == "argoverse":
+            from groundcontrol.data.av2_dataset import ArgoverseDataset
+
             ds = ArgoverseDataset(ds_config, mode=mode)
         elif ds_name == "metropolis":
             ds = MetropolisDataset(ds_config, mode=mode)

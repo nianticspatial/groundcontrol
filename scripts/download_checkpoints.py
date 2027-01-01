@@ -15,7 +15,7 @@ PATHS_YAML = ROOT / "src" / "groundcontrol" / "configs" / "paths.yaml"
 
 GC_REPO = "AkshayKrishnan/groundcontrol"
 GC_FILE = "groundcontrol.ckpt"
-VAE_REPO = "stabilityai/stable-diffusion-2-1-base"
+VAE_REPO = "stabilityai/sd-vae-ft-mse"
 DINOV3_GIT = "https://github.com/facebookresearch/dinov3.git"
 DINOV3_WEIGHTS_FILE = "dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
 DINO_URL = "https://dl.fbaipublicfiles.com/dino/dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth"
@@ -60,8 +60,8 @@ def download_vae(outdir: Path) -> Path:
     vae_root = outdir / "sd21"
     snapshot_download(
         repo_id=VAE_REPO,
-        allow_patterns=["vae/*"],
-        local_dir=str(vae_root),
+        allow_patterns=["config.json", "diffusion_pytorch_model.safetensors"],
+        local_dir=str(vae_root / "vae"),
     )
     print(f"[ok] SD 2.1 VAE -> {vae_root}/vae")
     return vae_root

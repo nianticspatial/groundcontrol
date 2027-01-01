@@ -1,3 +1,5 @@
+import os
+
 import torch
 from diffusers.models import AutoencoderKL  # type: ignore
 from torch import nn
@@ -9,10 +11,11 @@ class AutoEncoder(nn.Module):
 
     def __init__(self, chunk_size: int | None = None, ckpt_path: str | None = None):
         super().__init__()
-        ckpt_path = ckpt_path or "stabilityai/stable-diffusion-2-1-base"
+        ckpt_path = ckpt_path or "stabilityai/sd-vae-ft-mse"
+        subfolder = "vae" if os.path.isdir(os.path.join(ckpt_path, "vae")) else None
         self.module = AutoencoderKL.from_pretrained(
             ckpt_path,
-            subfolder="vae",
+            subfolder=subfolder,
             force_download=False,
             low_cpu_mem_usage=False,
         )

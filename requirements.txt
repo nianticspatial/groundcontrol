@@ -19,14 +19,17 @@ numpy==1.26.4
 scipy==1.12.0
 scikit-learn==1.7.2
 matplotlib==3.10.8
-opencv-python==4.12.0
+opencv-python==4.11.0.86
 pillow==11.3.0
 roma==1.5.4
 tqdm==4.67.1
+termcolor>=2.0.0
 
 # Dataset SDKs
 metropolis-sdk @ git+https://github.com/mapillary/metropolis_sdk.git
-av2==0.3.5
+pyre-extensions==0.0.32
+# Optional (only needed for ArgoverseDataset; requires numpy>=2):
+# av2==0.3.5
 
 # Semantic metrics computed during evaluation (SAM feature similarity)
 segment-anything @ git+https://github.com/facebookresearch/segment-anything.git
