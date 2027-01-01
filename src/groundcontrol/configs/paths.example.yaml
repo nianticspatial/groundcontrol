@@ -7,7 +7,9 @@
 checkpoint_path: /path/to/groundcontrol.ckpt
 output_dir: outputs/metropolis
 
-pretrained_weights_path: /path/to/seva
+# Optional — not needed for released GroundControl checkpoints (backbone is in the ckpt).
+pretrained_weights_path: null
+
 vae_ckpt_path: /path/to/sd21
 clip_hf_hub_path: /path/to/open_clip
 
@@ -15,7 +17,8 @@ data_dir: /path/to/metropolis
 satellite_dir: /path/to/metropolis/sat_preprocessed
 
 dinov3_repo: /path/to/dinov3
-dinov3_weights: /path/to/dinov3_vitl16.pth
+# Use the LVD-1689M pretrained checkpoint (dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth)
+dinov3_weights: /path/to/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 
 # Optional — required only when validation.semeval is true
 dino_weights: null

@@ -59,7 +59,7 @@ hf auth login
 python scripts/download_checkpoints.py
 ```
 
-This only works if you are logged into Hugging Face and have access to every gated dependency repo — open each model page below and accept its terms/permissions before running the script. DINOv3 weights are gated separately by Meta; pass `--dinov3-url` after approval. Useful flags: `--outdir`, `--with-semeval`, `--dinov3-url <url>`. Afterward, set `data_dir` and `satellite_dir` to your Metropolis data.
+This only works if you are logged into Hugging Face and have accepted terms/permissions for each gated Hugging Face dependency below. DINOv3 weights are gated separately by Meta; request access and pass `--dinov3-url` for the **ViT-L/16 LVD-1689M** checkpoint (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`). Useful flags: `--outdir`, `--with-semeval`, `--dinov3-url <url>`. Afterward, set `data_dir` and `satellite_dir` to your Metropolis data.
 
 **Option B — manual.** Download the assets below yourself, then copy the example paths file and point each key at your local files:
 
@@ -71,12 +71,13 @@ cp src/groundcontrol/configs/paths.example.yaml \
 | Model | Where to get it | `paths.yaml` key |
 | --- | --- | --- |
 | GroundControl | [AkshayKrishnan/groundcontrol](https://huggingface.co/AkshayKrishnan/groundcontrol) (`groundcontrol.ckpt`) | `checkpoint_path` |
-| SEVA (Stable Virtual Camera) backbone | [stabilityai/stable-virtual-camera](https://huggingface.co/stabilityai/stable-virtual-camera) | `pretrained_weights_path` |
 | Stable Diffusion 2.1 VAE | [stabilityai/stable-diffusion-2-1-base](https://huggingface.co/stabilityai/stable-diffusion-2-1-base) (`vae` subfolder) | `vae_ckpt_path` |
 | OpenCLIP ViT-H/14 (`laion2b_s32b_b79k`) | Hugging Face Hub via [open_clip](https://github.com/mlfoundations/open_clip) | `clip_hf_hub_path` |
-| DINOv3 ViT-L/16 | [DINOv3 downloads](https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/) + [facebookresearch/dinov3](https://github.com/facebookresearch/dinov3) | `dinov3_repo`, `dinov3_weights` |
+| DINOv3 ViT-L/16 (LVD-1689M) | [DINOv3 downloads](https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/) (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`) + [facebookresearch/dinov3](https://github.com/facebookresearch/dinov3) | `dinov3_repo`, `dinov3_weights` |
 | DINOv1 (optional, semantic eval) | [facebookresearch/dino](https://github.com/facebookresearch/dino) | `dino_weights` |
 | SAM (optional, semantic eval) | [facebookresearch/segment-anything](https://github.com/facebookresearch/segment-anything#model-checkpoints) | `sam_weights` |
+
+The released GroundControl checkpoint already includes the SEVA backbone, so a separate SEVA download is not required (`pretrained_weights_path` can be `null`).
 
 ## Run
 

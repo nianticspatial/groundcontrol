@@ -38,8 +38,8 @@ model:
   cfg_scale_image: 2.0
   cfg_scale_sat: 3.0
   use_reference_rotation: true
-  reference_translation_noise_m: 10.0
-  reference_rotation_noise_deg: 10.0
+  reference_translation_noise_m: 0.0
+  reference_rotation_noise_deg: 0.0
 
 validation:
   denoising_steps: 50

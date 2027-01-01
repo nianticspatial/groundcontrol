@@ -144,7 +144,10 @@ def create_pipeline(
 
     print("Using model ", model_cls.__name__)
     params = SevaParams()
-    if pretrained_weights_path is None:
+    # GroundControl checkpoints already contain the full SEVA backbone, so a separate
+    # SEVA preload is optional and unused when loading a released .ckpt at eval time.
+    if pretrained_weights_path in (None, ""):
+        print("Skipping SEVA pretrained preload (weights come from checkpoint_path).")
         ldm = model_cls(params, **additional_model_kwargs).to(device).to(torch.bfloat16)
     else:
         print("loading model from pretrained weights at ", pretrained_weights_path)

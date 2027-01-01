@@ -491,6 +491,57 @@ class TransformerBlockSatRayAttnOnly(nn.Module):
 
 
 
+class TransformerBlockTimeMix(nn.Module):
+    def __init__(
+        self,
+        dim: int,
+        n_heads: int,
+        d_head: int,
+        context_dim: int,
+        dropout: float = 0.0,
+        skip_attn2: bool = False,
+    ):
+        super().__init__()
+        inner_dim = n_heads * d_head
+        self.norm_in = nn.LayerNorm(dim)
+        self.ff_in = FeedForward(dim, dim_out=inner_dim, dropout=dropout)
+        self.attn1 = Attention(
+            query_dim=inner_dim,
+            context_dim=None,
+            heads=n_heads,
+            dim_head=d_head,
+            dropout=dropout,
+        )
+        self.ff = FeedForward(inner_dim, dim_out=dim, dropout=dropout)
+        if not skip_attn2:
+            self.attn2 = Attention(
+                query_dim=inner_dim,
+                context_dim=context_dim,
+                heads=n_heads,
+                dim_head=d_head,
+                dropout=dropout,
+            )
+        else:
+            self.attn2 = None
+        self.norm1 = nn.LayerNorm(inner_dim)
+        if not skip_attn2:
+            self.norm2 = nn.LayerNorm(inner_dim)
+        else:
+            self.norm2 = None
+        self.norm3 = nn.LayerNorm(inner_dim)
+
+    def forward(self, x: torch.Tensor, context: torch.Tensor, num_frames: int) -> torch.Tensor:
+        _, s, _ = x.shape
+        x = rearrange(x, "(b t) s c -> (b s) t c", t=num_frames)
+        x = self.ff_in(self.norm_in(x)) + x
+        x = self.attn1(self.norm1(x), context=None) + x
+        if self.attn2 is not None:
+            x = self.attn2(self.norm2(x), context=context) + x
+        x = self.ff(self.norm3(x))
+        x = rearrange(x, "(b s) t c -> (b t) s c", s=s)
+        return x
+
+
 class SkipConnect(nn.Module):
     def __init__(self):
         super().__init__()

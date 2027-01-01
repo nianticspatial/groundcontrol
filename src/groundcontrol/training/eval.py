@@ -160,7 +160,9 @@ def run_evaluation(cfg: EvaluationConfig, ds_id=None) -> List[Mapping[str, float
         config.model.reference_translation_noise_m = cfg.reference_translation_noise_m
     if cfg.reference_rotation_noise_deg is not None:
         config.model.reference_rotation_noise_deg = cfg.reference_rotation_noise_deg
-    config.validation.semeval = True
+    # Keep whatever the inference YAML set; do not force semeval on.
+    if config.validation.get("semeval") is None:
+        config.validation.semeval = False
     if config.get("lightning") is None:
         config.lightning = OmegaConf.create({"mixed_precision": "bf16-mixed"})
     lightning_model = seva_lightning_trainer.get_lightning_module(config)

@@ -15,10 +15,9 @@ PATHS_YAML = ROOT / "src" / "groundcontrol" / "configs" / "paths.yaml"
 
 GC_REPO = "AkshayKrishnan/groundcontrol"
 GC_FILE = "groundcontrol.ckpt"
-SEVA_REPO = "stabilityai/stable-virtual-camera"
-SEVA_WEIGHT = "modelv1.1.safetensors"
 VAE_REPO = "stabilityai/stable-diffusion-2-1-base"
 DINOV3_GIT = "https://github.com/facebookresearch/dinov3.git"
+DINOV3_WEIGHTS_FILE = "dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
 DINO_URL = "https://dl.fbaipublicfiles.com/dino/dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth"
 SAM_URL = "https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth"
 
@@ -54,20 +53,6 @@ def download_groundcontrol(outdir: Path) -> Path:
     )
     print(f"[ok] GroundControl -> {path}")
     return Path(path)
-
-
-def download_seva(outdir: Path) -> Path:
-    hf_hub_download, _ = _hf()
-    seva_dir = outdir / "seva"
-    seva_dir.mkdir(parents=True, exist_ok=True)
-    for name in (SEVA_WEIGHT, "config.yaml"):
-        path = hf_hub_download(
-            repo_id=SEVA_REPO,
-            filename=name,
-            local_dir=str(seva_dir),
-        )
-        print(f"[ok] SEVA {name} -> {path}")
-    return seva_dir
 
 
 def download_vae(outdir: Path) -> Path:
@@ -111,15 +96,15 @@ def clone_dinov3(outdir: Path) -> Path:
 
 
 def download_dinov3_weights(outdir: Path, url: str | None) -> Path | None:
-    dest = outdir / "dinov3_vitl16.pth"
+    dest = outdir / DINOV3_WEIGHTS_FILE
     if dest.exists() and dest.stat().st_size > 0:
         print(f"[skip] DINOv3 weights -> {dest}")
         return dest
     if not url:
         print(
-            "[warn] DINOv3 weights are gated. Request access at\n"
-            "       https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/\n"
-            "       then re-run with --dinov3-url <your-download-url>"
+            f"[warn] DINOv3 ViT-L/16 (LVD-1689M) weights ({DINOV3_WEIGHTS_FILE}) are gated.\n"
+            "       Request access at https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/\n"
+            "       then re-run with --dinov3-url <your-lvd1689m-download-url>"
         )
         return None
     return download_url(url, dest)
@@ -129,7 +114,6 @@ def write_paths_yaml(
     outdir: Path,
     *,
     checkpoint: Path,
-    seva: Path,
     vae: Path,
     clip: Path,
     dinov3_repo: Path,
@@ -164,7 +148,8 @@ def write_paths_yaml(
 checkpoint_path: {q(checkpoint)}
 output_dir: {output_dir}
 
-pretrained_weights_path: {q(seva)}
+# Optional — released GroundControl ckpts already include the SEVA backbone.
+pretrained_weights_path: null
 vae_ckpt_path: {q(vae)}
 clip_hf_hub_path: {q(clip)}
 
@@ -203,7 +188,7 @@ def main() -> None:
         "--dinov3-url",
         type=str,
         default=None,
-        help="Direct URL for dinov3_vitl16.pth (from Meta after access approval).",
+        help=f"Direct URL for DINOv3 ViT-L/16 LVD-1689M ({DINOV3_WEIGHTS_FILE}, from Meta after access approval).",
     )
     parser.add_argument(
         "--with-semeval",
@@ -220,7 +205,6 @@ def main() -> None:
     outdir.mkdir(parents=True, exist_ok=True)
 
     checkpoint = download_groundcontrol(outdir)
-    seva = download_seva(outdir)
     vae = download_vae(outdir)
     clip = outdir / "open_clip"
     if args.skip_openclip:
@@ -240,7 +224,6 @@ def main() -> None:
     write_paths_yaml(
         outdir,
         checkpoint=checkpoint,
-        seva=seva,
         vae=vae,
         clip=clip,
         dinov3_repo=dinov3_repo,

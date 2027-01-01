@@ -8,7 +8,6 @@ from omegaconf import DictConfig, OmegaConf
 
 REQUIRED_PATH_KEYS = (
     "checkpoint_path",
-    "pretrained_weights_path",
     "vae_ckpt_path",
     "clip_hf_hub_path",
     "data_dir",
@@ -16,7 +15,6 @@ REQUIRED_PATH_KEYS = (
     "dinov3_repo",
     "dinov3_weights",
 )
-
 
 def paths_yaml_for(config_path: Path) -> Path:
     return Path(config_path).resolve().parent / "paths.yaml"
@@ -51,6 +49,10 @@ def load_inference_config(config_path: Path | str) -> DictConfig:
             f"See {example_file}"
         )
 
+    def _optional(key: str):
+        value = local.get(key)
+        return None if value in (None, "") else value
+
     overlay = OmegaConf.create(
         {
             "inference": {
@@ -58,13 +60,13 @@ def load_inference_config(config_path: Path | str) -> DictConfig:
                 "output_dir": local.get("output_dir", "outputs/metropolis"),
             },
             "paths": {
-                "pretrained_weights_path": local.pretrained_weights_path,
+                "pretrained_weights_path": _optional("pretrained_weights_path"),
                 "vae_ckpt_path": local.vae_ckpt_path,
                 "clip_hf_hub_path": local.clip_hf_hub_path,
                 "dinov3_repo": local.dinov3_repo,
                 "dinov3_weights": local.dinov3_weights,
-                "dino_weights": local.get("dino_weights"),
-                "sam_weights": local.get("sam_weights"),
+                "dino_weights": _optional("dino_weights"),
+                "sam_weights": _optional("sam_weights"),
             },
             "data": {
                 "data_dir": local.data_dir,
