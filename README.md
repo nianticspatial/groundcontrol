@@ -1,6 +1,6 @@
 <div align="center">
 <h1>GroundControl</h1>
-<h4>Satellite-Conditioned Multi-View Diffusion for Reconstruction-Free Novel View Synthesis</h4>
+<h3>Satellite-Conditioned Multi-View Diffusion for Reconstruction-Free Novel View Synthesis</h3>
 
 <a href="https://nianticspatial.github.io/groundcontrol/resources/groundcontrol.pdf">
   <img src="https://img.shields.io/badge/Paper-PDF-red" alt="Paper PDF">
