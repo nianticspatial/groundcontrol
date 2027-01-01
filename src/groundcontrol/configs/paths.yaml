@@ -1,0 +1,24 @@
+# Local paths to model weights and datasets.
+# Run `python scripts/download_checkpoints.py --dinov3-url <url>` to download
+# weights into `checkpoints/` and update this file automatically, or edit paths below.
+
+checkpoint_path: checkpoints/groundcontrol.ckpt
+output_dir: outputs
+
+# Optional — not needed for released GroundControl checkpoints (backbone is in the ckpt).
+pretrained_weights_path: null
+
+vae_ckpt_path: checkpoints/sd21
+clip_hf_hub_path: checkpoints/open_clip
+
+dinov3_repo: checkpoints/dinov3
+# Use the LVD-1689M pretrained checkpoint (dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth)
+dinov3_weights: checkpoints/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+
+# Optional — only needed when running full Metropolis dataset evaluation (infer_metropolis.yaml)
+data_dir: /path/to/metropolis
+satellite_dir: /path/to/metropolis/sat_preprocessed
+
+# Optional — required only when validation.semeval is true
+dino_weights: null
+sam_weights: null

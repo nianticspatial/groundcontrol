@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run Metropolis inference. Requires configs/paths.yaml (see paths.example.yaml).
+# Run Metropolis inference using src/groundcontrol/configs/paths.yaml.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

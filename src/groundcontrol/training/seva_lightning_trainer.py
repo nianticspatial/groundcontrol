@@ -875,11 +875,17 @@ class SevaLightningModule(pl.LightningModule):
             all_debug_dicts.clear()
         del all_debug_dicts
 
-        # 2. Get ground truth... (logic is the same)
+        # 2. Check whether ground-truth target images are available for metrics
+        has_target_gt = (
+            bool(batch["has_target_gt"].all()) if "has_target_gt" in batch else True
+        )
+        if not has_target_gt:
+            return generated_images, None, None, None, None, None
+
+        # 3. Get ground truth and select target views
         gt_images = batch["images"]
         target_mask = batch["target_mask"]
 
-        # 3. Select target views... (logic is the same)
         gt_target_images = gt_images[target_mask].float()
         generated_target_images = generated_images[target_mask].float()
 
@@ -941,8 +947,15 @@ class SevaLightningModule(pl.LightningModule):
             all_semeval_dino.append(semeval_dino)
             all_semeval_segany.append(semeval_segany)
 
-        # Choose best scale factor based on PSNR
-        best_idx = torch.argmax(torch.stack(all_psnr), dim=0)
+        has_target_gt = (
+            bool(batch["has_target_gt"].all()) if "has_target_gt" in batch else True
+        )
+
+        # Choose best scale factor based on PSNR (or first scale factor for pose-only inference)
+        if has_target_gt:
+            best_idx = torch.argmax(torch.stack(all_psnr), dim=0)
+        else:
+            best_idx = 0
         generated_images = all_generated_images[best_idx]
         psnr = all_psnr[best_idx]
         ssim = all_ssim[best_idx]
@@ -965,54 +978,55 @@ class SevaLightningModule(pl.LightningModule):
             all_semeval_segany,
         )
 
-        # Log the metrics with a dataset-specific prefix
-        self.log(
-            f"val/{current_dataset_name}/psnr",
-            torch.mean(psnr),
-            on_step=False,
-            on_epoch=True,
-            prog_bar=False,
-            sync_dist=True,
-            add_dataloader_idx=False,
-        )
-        self.log(
-            f"val/{current_dataset_name}/ssim",
-            torch.mean(ssim),
-            on_step=False,
-            on_epoch=True,
-            prog_bar=False,
-            sync_dist=True,
-            add_dataloader_idx=False,
-        )
-        self.log(
-            f"val/{current_dataset_name}/lpips",
-            lpips,
-            on_step=False,
-            on_epoch=True,
-            prog_bar=False,
-            sync_dist=True,
-            add_dataloader_idx=False,
-        )
+        if has_target_gt:
+            # Log the metrics with a dataset-specific prefix
+            self.log(
+                f"val/{current_dataset_name}/psnr",
+                torch.mean(psnr),
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=True,
+                add_dataloader_idx=False,
+            )
+            self.log(
+                f"val/{current_dataset_name}/ssim",
+                torch.mean(ssim),
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=True,
+                add_dataloader_idx=False,
+            )
+            self.log(
+                f"val/{current_dataset_name}/lpips",
+                lpips,
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=True,
+                add_dataloader_idx=False,
+            )
 
-        if self.cfg.validation.get("semeval", False):
-            self.log(
-                f"val/{current_dataset_name}/semeval_dino",
-                semeval_dino,
-                on_step=False,
-                on_epoch=True,
-                prog_bar=False,
-                sync_dist=True,
-                add_dataloader_idx=False,
-            )
-            self.log(
-                f"val/{current_dataset_name}/semeval_segany",
-                semeval_segany,
-                on_step=False,
-                on_epoch=True,
-                prog_bar=False,
-                sync_dist=True,
-                add_dataloader_idx=False,
-            )
+            if self.cfg.validation.get("semeval", False):
+                self.log(
+                    f"val/{current_dataset_name}/semeval_dino",
+                    semeval_dino,
+                    on_step=False,
+                    on_epoch=True,
+                    prog_bar=False,
+                    sync_dist=True,
+                    add_dataloader_idx=False,
+                )
+                self.log(
+                    f"val/{current_dataset_name}/semeval_segany",
+                    semeval_segany,
+                    on_step=False,
+                    on_epoch=True,
+                    prog_bar=False,
+                    sync_dist=True,
+                    add_dataloader_idx=False,
+                )
 
         if self.save_validation_results:
             for b in range(batch["images"].shape[0]):
@@ -1023,7 +1037,9 @@ class SevaLightningModule(pl.LightningModule):
                 debug_dir.mkdir(parents=True, exist_ok=True)
                 gt_images_normd = gt_images[b][batch["input_mask"][b]] / 2.0 + 0.5
                 for i in range(gt_images_normd.shape[0]):
-                    save_path = debug_dir / f"input_{i}_gt.png"
+                    save_path = debug_dir / (
+                        f"input_{i}_gt.png" if has_target_gt else f"input_{i}.png"
+                    )
                     torchvision.utils.save_image(
                         gt_images_normd[i],
                         save_path,
@@ -1037,25 +1053,27 @@ class SevaLightningModule(pl.LightningModule):
                         generated_images_b[i],
                         save_path,
                     )
-                    save_path = debug_dir / f"target_{i}_gt.png"
-                    torchvision.utils.save_image(
-                        gt_images_b[i],
-                        save_path,
-                    )
-                sat_save_path = debug_dir / f"satellite_image.png"
+                    if has_target_gt:
+                        save_path = debug_dir / f"target_{i}_gt.png"
+                        torchvision.utils.save_image(
+                            gt_images_b[i],
+                            save_path,
+                        )
+                sat_save_path = debug_dir / "satellite_image.png"
                 torchvision.utils.save_image(
                     satellite_image,
                     sat_save_path,
                 )
-                metrics = {
-                    "psnr": psnr.float().cpu().numpy().tolist(),
-                    "ssim": ssim.float().cpu().numpy().tolist(),
-                    "lpips": lpips.float().cpu().numpy().tolist(),
-                    "best_scale_factor": best_scale,
-                }
-                metrics_path = debug_dir / "metrics.json"
-                with open(metrics_path, "w") as f:
-                    json.dump(metrics, f, indent=4)
+                if has_target_gt:
+                    metrics = {
+                        "psnr": psnr.float().cpu().numpy().tolist(),
+                        "ssim": ssim.float().cpu().numpy().tolist(),
+                        "lpips": lpips.float().cpu().numpy().tolist(),
+                        "best_scale_factor": best_scale,
+                    }
+                    metrics_path = debug_dir / "metrics.json"
+                    with open(metrics_path, "w") as f:
+                        json.dump(metrics, f, indent=4)
 
                 if self.save_validation_camera_specs:
                     target_indices = torch.nonzero(batch["target_mask"][b], as_tuple=False).squeeze(
@@ -1075,6 +1093,11 @@ class SevaLightningModule(pl.LightningModule):
                     for view_idx, pose, intr in zip(
                         target_indices.tolist(), target_poses, target_intrinsics
                     ):
+                        image_files = {
+                            "gen": f"target_{len(camera_spec['target_views'])}_gen.png",
+                        }
+                        if has_target_gt:
+                            image_files["gt"] = f"target_{len(camera_spec['target_views'])}_gt.png"
                         camera_spec["target_views"].append(
                             {
                                 "index": int(view_idx),
@@ -1085,10 +1108,7 @@ class SevaLightningModule(pl.LightningModule):
                                     "cx": float(intr[0][2]),
                                     "cy": float(intr[1][2]),
                                 },
-                                "image_files": {
-                                    "gen": f"target_{len(camera_spec['target_views'])}_gen.png",
-                                    "gt": f"target_{len(camera_spec['target_views'])}_gt.png",
-                                },
+                                "image_files": image_files,
                             }
                         )
                     camera_spec_path = debug_dir / "target_camera_spec.json"

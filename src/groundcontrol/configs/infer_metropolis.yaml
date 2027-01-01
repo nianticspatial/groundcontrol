@@ -1,5 +1,5 @@
 # Metropolis inference: dual CFG (sat=3, img=2).
-# Local machine paths live in paths.yaml (see paths.example.yaml).
+# Weight and dataset paths live in src/groundcontrol/configs/paths.yaml.
 #
 #   python -m groundcontrol.training.eval --config src/groundcontrol/configs/infer_metropolis.yaml
 

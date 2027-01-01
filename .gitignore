@@ -6,8 +6,8 @@ dist/
 build/
 .venv/
 .env
-# Machine-local paths (copy from paths.example.yaml)
-src/groundcontrol/configs/paths.yaml
+# Optional personal paths override (default paths.yaml is tracked with placeholders)
+src/groundcontrol/configs/paths.local.yaml
 checkpoints/
 outputs
 outputs/

@@ -35,7 +35,8 @@ GroundControl is a satellite-conditioned multi-view diffusion model for outdoor 
 Given sparse posed street-level photos and a satellite image, it generates target views that follow the
 satellite scene layout—especially when the target has little overlap with the inputs—without reconstructing a 3D scene.
 
-This repository releases inference code for Metropolis. See the
+This repository releases inference code along with a self-contained example sequence (`examples/metropolis_sample/`)
+so you can run inference immediately without setting up an external dataset. See the
 [project page](https://nianticspatial.github.io/groundcontrol/) for paper, videos, and results.
 
 ## Setup
@@ -50,22 +51,17 @@ If the CUDA build in `environment.yml` does not match your machine, install PyTo
 
 ## Checkpoints
 
-Local weight and data locations live in `src/groundcontrol/configs/paths.yaml` (gitignored). Model/run settings stay in `infer_metropolis.yaml` (model `satellite_ray_guided_ca`, dual CFG sat=3 / img=2).
+Weight and dataset paths are configured in [`src/groundcontrol/configs/paths.yaml`](src/groundcontrol/configs/paths.yaml), keeping model and inference settings (`infer_example.yaml`, `infer_metropolis.yaml`) separate from local file locations.
 
-**Option A — download script.** Use [`scripts/download_checkpoints.py`](scripts/download_checkpoints.py) to fetch weights into `checkpoints/` and write `paths.yaml`:
+**Option A — download script.** Use [`scripts/download_checkpoints.py`](scripts/download_checkpoints.py) to fetch weights into `checkpoints/` and populate `src/groundcontrol/configs/paths.yaml`:
 
 ```bash
 python scripts/download_checkpoints.py --dinov3-url <your-lvd1689m-url>
 ```
 
-DINOv3 weights are gated by Meta; request access and pass `--dinov3-url` for the **ViT-L/16 LVD-1689M** checkpoint (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`). Useful flags: `--outdir`, `--with-semeval`, `--dinov3-url <url>`. Afterward, set `data_dir` and `satellite_dir` to your Metropolis data.
+DINOv3 weights are gated by Meta; request access and pass `--dinov3-url` for the **ViT-L/16 LVD-1689M** checkpoint (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`). Useful flags: `--outdir`, `--with-semeval`, `--dinov3-url <url>`.
 
-**Option B — manual.** Download the assets below yourself, then copy the example paths file and point each key at your local files:
-
-```bash
-cp src/groundcontrol/configs/paths.example.yaml \
-   src/groundcontrol/configs/paths.yaml
-```
+**Option B — manual.** Download the assets below yourself and update the paths in `src/groundcontrol/configs/paths.yaml`:
 
 | Model | Where to get it | `paths.yaml` key |
 | --- | --- | --- |
@@ -78,14 +74,58 @@ cp src/groundcontrol/configs/paths.example.yaml \
 
 The released GroundControl checkpoint already includes the SEVA backbone, so a separate SEVA download is not required (`pretrained_weights_path` can be `null`).
 
-## Run
+## Quickstart (Bundled Example Scene)
+
+A ready-to-run Metropolis sequence is included in [`examples/metropolis_sample/`](examples/metropolis_sample/) (7 posed street-level input images, a 512×512 north-up satellite tile at 4 px/m, and 14 target camera poses in `transforms.json`):
+
+```bash
+python -m groundcontrol.training.eval \
+  --config src/groundcontrol/configs/infer_example.yaml
+```
+
+Or via the helper script:
+
+```bash
+bash scripts/infer_example.sh
+```
+
+Generated target views (`target_*_gen.png`), inputs (`input_*.png`), satellite tile, ray-sampling visualizations, and camera specs are saved under `outputs/example_576_dual_cfg_sat3_img2/json_scene/`.
+
+### Running on Your Own Scene
+
+Point `--scene` at any directory containing a `transforms.json` (or a directory of scene subdirectories, each with `transforms.json`):
+
+```bash
+python -m groundcontrol.training.eval \
+  --config src/groundcontrol/configs/infer_example.yaml \
+  --scene /path/to/my_scene
+```
+
+Expected scene layout:
+
+```text
+my_scene/
+├── satellite.png          # 512x512 north-up satellite image centered at reference_translation
+├── images/
+│   ├── input_00.png       # posed street-level input images
+│   └── ...
+└── transforms.json        # NeRF / DL3DV-style camera poses + satellite metadata
+```
+
+In `transforms.json`:
+- `frames`: list of camera views in OpenCV camera convention (`+X` right, `+Y` down, `+Z` forward) in a metric ENU world frame (`+X` East, `+Y` North, `+Z` Up). Each entry specifies `role` (`"input"` or `"target"`), 4×4 camera-to-world `transform_matrix`, pinhole intrinsics (`fl_x`, `fl_y`, `cx`, `cy`, `w`, `h`), and `file_path` (required for `"input"`, `null` for pose-only `"target"` views or a path if ground-truth images are available for metric evaluation).
+- `satellite`: `file_path`, `ppm` (pixels per meter, default `4.0` for 128 m × 128 m at 512×512), `reference_translation` (world coordinates of the satellite center, `[0, 0, 0]` when poses are centered on the tile), and `reference_rotation`.
+
+## Full Metropolis Evaluation
+
+If you have the full Metropolis dataset downloaded, set `data_dir` and `satellite_dir` in `src/groundcontrol/configs/paths.yaml` and run:
 
 ```bash
 python -m groundcontrol.training.eval \
   --config src/groundcontrol/configs/infer_metropolis.yaml
 ```
 
-Optional overrides: `--checkpoint-path`, `--output-path`, `--limit-val-batches`.
+Optional overrides: `--checkpoint-path`, `--output-path`, `--limit-val-batches`, `--paths-yaml`.
 
 ```bash
 bash scripts/infer_metropolis.sh

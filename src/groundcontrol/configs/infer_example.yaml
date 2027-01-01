@@ -1,0 +1,54 @@
+# Quickstart inference on the bundled example scene (examples/metropolis_sample).
+# Uses dual CFG (sat=3, img=2) with no external dataset setup required.
+#
+#   python -m groundcontrol.training.eval --config src/groundcontrol/configs/infer_example.yaml
+#   python -m groundcontrol.training.eval --config src/groundcontrol/configs/infer_example.yaml --scene /path/to/custom_scene
+
+inference:
+  validation_debug_dir: example_576_dual_cfg_sat3_img2
+
+data:
+  datasets:
+    - json_scene
+  ds_config_path: eval
+  scene_path: examples/metropolis_sample
+  resolution: [576, 576]
+  num_input_frames: 7
+  num_total_frames: null
+  batch_size: 1
+  val_num_workers: 0
+
+model:
+  name: satellite_ray_guided_ca
+  img_h: 576
+  img_w: 576
+  per_view_satellite_cond: true
+  sample_points_max_depth: 250.0
+  num_sample_points: 20
+  sat_encoder_name: dinov3_vitl16
+  sat_cond_dim: 1024
+  ray_pos_enc_freqs: 20
+  embedding_dim: 1024
+  street_raymap_dim: 120
+  use_mlp_for_merging_query: true
+  spherical_sampling: true
+  residual_sat_block: false
+  use_sat_output_norm: true
+  use_sat_output_gate: true
+  use_mlp_output_gate: true
+  use_dual_cfg: true
+  cfg_scale_image: 2.0
+  cfg_scale_sat: 3.0
+  use_reference_rotation: true
+  reference_translation_noise_m: 0.0
+  reference_rotation_noise_deg: 0.0
+
+validation:
+  denoising_steps: 50
+  pose_scale_factors: [2.0]
+  save_validation_results: true
+  save_validation_camera_specs: true
+  semeval: false
+
+lightning:
+  mixed_precision: bf16-mixed

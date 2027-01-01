@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 from omegaconf import DictConfig, ListConfig, OmegaConf
 
-from groundcontrol.data.metropolis_dataset import MetropolisDataset
+from groundcontrol.data.json_scene_dataset import JsonSceneDataset
 
 
 def get_dataset_config(ds_configs_path: str, ds_name: str) -> DictConfig | ListConfig:
@@ -30,20 +30,28 @@ def get_datasets(datasets_config: DictConfig, mode: str):
             ds_name = ds_name_or_config.name
             ds_config = ds_name_or_config
         ds_config.resolution = datasets_config.resolution
-        if datasets_config.get("data_dir") is not None:
-            ds_config.data_dir = datasets_config.data_dir
-        if datasets_config.get("satellite_dir") is not None:
-            ds_config.satellite_dir = datasets_config.satellite_dir
-        if ds_name == "argoverse":
-            from groundcontrol.data.av2_dataset import ArgoverseDataset
-
-            ds = ArgoverseDataset(ds_config, mode=mode)
-        elif ds_name == "metropolis":
-            ds = MetropolisDataset(ds_config, mode=mode)
+        if ds_name == "json_scene":
+            if datasets_config.get("scene_path") is not None:
+                ds_config.scene_path = datasets_config.scene_path
+            ds = JsonSceneDataset(ds_config, mode=mode)
         else:
-            raise ValueError(
-                f"Unknown dataset name: {ds_name}. Supported datasets: metropolis, argoverse."
-            )
+            if datasets_config.get("data_dir") is not None:
+                ds_config.data_dir = datasets_config.data_dir
+            if datasets_config.get("satellite_dir") is not None:
+                ds_config.satellite_dir = datasets_config.satellite_dir
+            if ds_name == "argoverse":
+                from groundcontrol.data.av2_dataset import ArgoverseDataset
+
+                ds = ArgoverseDataset(ds_config, mode=mode)
+            elif ds_name == "metropolis":
+                from groundcontrol.data.metropolis_dataset import MetropolisDataset
+
+                ds = MetropolisDataset(ds_config, mode=mode)
+            else:
+                raise ValueError(
+                    f"Unknown dataset name: {ds_name}. "
+                    "Supported datasets: json_scene, metropolis, argoverse."
+                )
         datasets.append(ds)
     return datasets
 
@@ -71,7 +79,7 @@ class MultiViewCollator:
         self,
         max_input_views: int = 4,
         min_input_views: int = 2,
-        max_views: int = 12,
+        max_views: int | None = 12,
         shuffle_images: bool = True,
         mode: str = "train",
         generator: torch.Generator = None,
@@ -82,7 +90,7 @@ class MultiViewCollator:
         max_support_views: int = 0,
     ):
         self.use_last_view_as_target_padding = use_last_view_as_target_padding
-        if max_input_views >= max_views:
+        if max_views is not None and max_input_views >= max_views:
             raise ValueError(
                 f"max_input_views ({max_input_views}) must be less than max_views ({max_views})."
             )
@@ -114,6 +122,7 @@ class MultiViewCollator:
         all_reference_translation = []
         all_satellite_ppm = []
         all_support_masks = []
+        all_has_target_gt = []
 
         all_sample_ids = []
 
@@ -160,27 +169,21 @@ class MultiViewCollator:
 
             # Shuffle the sequence of views
             # If more views than max_views, randomly select a subset
+            target_max_views = self.max_views if self.max_views is not None else current_views
             if self.shuffle_images:
                 selection_indices = torch.randperm(current_views, generator=self.generator)[
-                    : self.max_views
+                    :target_max_views
                 ]
             else:
-                selection_indices = torch.arange(current_views).int()[: self.max_views]
+                selection_indices = torch.arange(current_views).int()[:target_max_views]
             images = images[selection_indices]
             poses = poses[selection_indices]
             intrinsics = intrinsics[selection_indices]
             if satellite_images is not None and sat_images_are_per_view:
                 satellite_images = satellite_images[selection_indices]
-            current_views = min(current_views, self.max_views)
+            current_views = min(current_views, target_max_views)
             if gps_coords is not None:
                 gps_coords = gps_coords[selection_indices]
-
-            if current_views < self.min_input_views:
-                raise ValueError(
-                    f"Sample {sample.get('scene_id', 'N/A')} has only {current_views} views after "
-                    f"potential truncation, but `min_input_views` is set to {self.min_input_views}. "
-                    f"Consider reducing `min_input_views` or increasing `max_views`."
-                )
 
             if "sample_id" in sample:
                 all_sample_ids.append(sample["sample_id"])
@@ -192,6 +195,12 @@ class MultiViewCollator:
                 target_mask = sample["target_mask"][selection_indices]
                 support_mask = None
             else:
+                if current_views < self.min_input_views:
+                    raise ValueError(
+                        f"Sample {sample.get('scene_id', 'N/A')} has only {current_views} views after "
+                        f"potential truncation, but `min_input_views` is set to {self.min_input_views}. "
+                        f"Consider reducing `min_input_views` or increasing `max_views`."
+                    )
                 num_input_views = random.randint(self.min_input_views, self.max_input_views)
                 selection_indices = torch.randperm(current_views, generator=self.generator)
 
@@ -215,7 +224,7 @@ class MultiViewCollator:
                     support_mask = None
 
             # --- Padding to max_views ---
-            num_to_pad = self.max_views - current_views
+            num_to_pad = target_max_views - current_views
             if num_to_pad > 0:
                 # Pad data tensors
                 if self.use_last_view_as_target_padding:
@@ -290,6 +299,8 @@ class MultiViewCollator:
                 all_reference_translation.append(reference_translation)
             if satellite_ppm is not None:
                 all_satellite_ppm.append(satellite_ppm)
+            if "has_target_gt" in sample:
+                all_has_target_gt.append(sample["has_target_gt"])
 
         # Stack all samples into final batch tensors
         batch = {
@@ -312,5 +323,7 @@ class MultiViewCollator:
             batch["satellite_ppm"] = torch.stack(all_satellite_ppm)
         if all_support_masks:
             batch["support_mask"] = torch.stack(all_support_masks)
+        if all_has_target_gt:
+            batch["has_target_gt"] = torch.stack(all_has_target_gt)
         return batch
 

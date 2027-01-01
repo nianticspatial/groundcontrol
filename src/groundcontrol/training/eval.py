@@ -35,8 +35,10 @@ class EvaluationConfig:
     config_path: Path
     output_path: Path
     datasets: List[str]
+    paths_yaml: Path | None = None
+    scene_path: str | None = None
     num_input_frames: int = 1
-    num_total_frames: int = 8
+    num_total_frames: int | None = 8
     gpus: int = 1
     pose_scale_factors: List[float] = field(default_factory=lambda: [2.0])
     validation_debug_dir: str | None = None
@@ -88,11 +90,13 @@ def run_evaluation(cfg: EvaluationConfig, ds_id=None) -> List[Mapping[str, float
     if cfg.checkpoint_path is None:
         print("No checkpoint path provided. Using the baseline SEVA model")
     print(f"--- [PID: {Path().owner()}] Running evaluation for: {cfg.checkpoint_path} ---")
-    config = load_inference_config(cfg.config_path)
+    config = load_inference_config(cfg.config_path, paths_file=cfg.paths_yaml)
 
     print("Applying evaluation settings from config...")
     config.data.datasets = cfg.datasets
     config.data.ds_config_path = cfg.datasets_config_path
+    if cfg.scene_path is not None:
+        config.data.scene_path = cfg.scene_path
     if config.get("val_data") is not None:
         config.val_data.datasets = cfg.datasets
     config.data.resolution = list(cfg.resolution)
@@ -238,11 +242,18 @@ def run_evaluation(cfg: EvaluationConfig, ds_id=None) -> List[Mapping[str, float
         json.dump(results_data, f, indent=4)
     print(f"\nResults successfully saved to: {cfg.output_path}")
 
-    print("\n--- Final Metrics ---")
-    for metric_dict in metrics:
-        for key, value in metric_dict.items():
-            print(f"  {key}: {value:.4f}")
-    print("---------------------\n")
+    has_metrics = any(bool(metric_dict) for metric_dict in metrics)
+    if has_metrics:
+        print("\n--- Final Metrics ---")
+        for metric_dict in metrics:
+            for key, value in metric_dict.items():
+                print(f"  {key}: {value:.4f}")
+        print("---------------------\n")
+    else:
+        print(
+            "\nPose-only inference complete (no target ground-truth images provided; "
+            "metrics skipped).\n"
+        )
     return metrics
 
 
@@ -255,6 +266,18 @@ def get_evaluation_config() -> EvaluationConfig:
         type=Path,
         required=True,
         help="Path to the inference YAML (model, data, paths, dual-CFG, checkpoint).",
+    )
+    parser.add_argument(
+        "--paths-yaml",
+        type=Path,
+        default=None,
+        help="Optional path to a custom paths.yaml file.",
+    )
+    parser.add_argument(
+        "--scene",
+        type=str,
+        default=None,
+        help="Optional path to a JSON scene directory or transforms.json (overrides data.scene_path).",
     )
     parser.add_argument(
         "--checkpoint-path",
@@ -308,7 +331,7 @@ def get_evaluation_config() -> EvaluationConfig:
     )
     args = parser.parse_args()
 
-    yaml_cfg = load_inference_config(args.config)
+    yaml_cfg = load_inference_config(args.config, paths_file=args.paths_yaml)
     infer = yaml_cfg.get("inference", OmegaConf.create({}))
     data = yaml_cfg.get("data", OmegaConf.create({}))
     model = yaml_cfg.get("model", OmegaConf.create({}))
@@ -341,15 +364,19 @@ def get_evaluation_config() -> EvaluationConfig:
     dual_cfg = bool(model.get("use_dual_cfg", False))
     sat_cfg_value = float(model.get("cfg_scale_sat", model.get("cfg_scale", 2.0)))
     img_cfg_value = float(model.get("cfg_scale_image", model.get("cfg_scale", 2.0)))
+    raw_num_total_frames = data.get("num_total_frames", data.get("max_views", 8))
+    num_total_frames = None if raw_num_total_frames is None else int(raw_num_total_frames)
 
     return EvaluationConfig(
         checkpoint_path=str(checkpoint_path),
         config_path=args.config,
         output_path=output_path,
         datasets=datasets,
+        paths_yaml=args.paths_yaml,
+        scene_path=_first_not_none(args.scene, data.get("scene_path")),
         datasets_config_path=str(data.get("ds_config_path", "eval")),
         num_input_frames=int(data.get("num_input_frames", data.get("max_input_views", 1))),
-        num_total_frames=int(data.get("num_total_frames", data.get("max_views", 8))),
+        num_total_frames=num_total_frames,
         batch_size=int(data.get("batch_size", 1)),
         resolution=resolution,
         gpus=int(_first_not_none(args.gpus, infer.get("gpus"), 1)),
