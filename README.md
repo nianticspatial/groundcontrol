@@ -10,8 +10,8 @@
 <a href="https://nianticspatial.github.io/groundcontrol/">
   <img src="https://img.shields.io/badge/Project_Page-green" alt="Project Page">
 </a>
-<a href="https://github.com/nianticspatial/groundcontrol">
-  <img src="https://img.shields.io/badge/GitHub-Code-black" alt="GitHub">
+<a href="https://huggingface.co/AkshayKrishnan/groundcontrol">
+  <img src="https://img.shields.io/badge/Hugging_Face-Checkpoint-yellow" alt="Hugging Face Checkpoint">
 </a>
 
 **[Niantic Spatial](https://www.nianticspatial.com/)**; **[Georgia Institute of Technology](https://www.cc.gatech.edu/)**; **[Aalto University](https://www.aalto.fi/)**
