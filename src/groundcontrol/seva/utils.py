@@ -1,3 +1,5 @@
+"""Checkpoint and model loading utilities for SEVA."""
+
 import os
 
 import safetensors.torch

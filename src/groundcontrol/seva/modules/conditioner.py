@@ -1,3 +1,5 @@
+"""CLIP image conditioner for SEVA."""
+
 import os
 
 import kornia

@@ -1,3 +1,5 @@
+"""Camera pose and projection helpers for evaluation."""
+
 import torch
 
 import groundcontrol.seva.geometry as seva_geometry

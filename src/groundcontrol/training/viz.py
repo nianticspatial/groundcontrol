@@ -1,3 +1,5 @@
+"""Image grid visualization helpers for evaluation outputs."""
+
 import torch
 import torchvision
 import torchvision.transforms.functional as vision_F

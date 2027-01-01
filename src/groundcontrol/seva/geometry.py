@@ -1,3 +1,5 @@
+"""Camera geometry, Plucker ray embeddings, and view normalization utilities."""
+
 from typing import Literal
 
 import numpy as np

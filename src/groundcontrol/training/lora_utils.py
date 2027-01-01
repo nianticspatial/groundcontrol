@@ -1,3 +1,5 @@
+"""LoRA adapter configuration helpers."""
+
 import math
 from collections.abc import Callable
 

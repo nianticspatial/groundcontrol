@@ -1,3 +1,5 @@
+"""Residual, attention, and spatiotemporal layer primitives for SEVA."""
+
 import math
 from typing import Any
 

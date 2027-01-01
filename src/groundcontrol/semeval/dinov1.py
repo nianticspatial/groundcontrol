@@ -1,3 +1,4 @@
+# GroundControl: DINOv1 feature-based semantic similarity metric.
 """
 DINOv1 similarity metric for semantic evaluation.
 

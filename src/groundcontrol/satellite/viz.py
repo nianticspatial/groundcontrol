@@ -1,3 +1,5 @@
+"""Visualization helpers for satellite ray sampling and attention debugging."""
+
 import math
 from collections import defaultdict
 from typing import List

@@ -1,3 +1,5 @@
+"""Rotary position embedding (RoPE) attention layers."""
+
 from typing import Any
 
 import torch

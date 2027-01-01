@@ -1,3 +1,5 @@
+"""SEVA multi-view U-Net backbone architecture."""
+
 from dataclasses import dataclass, field
 from typing import Any
 

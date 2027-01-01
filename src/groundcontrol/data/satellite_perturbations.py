@@ -1,3 +1,4 @@
+# GroundControl: Satellite image perturbation wrapper for ablation studies.
 """Evaluation-time perturbations for satellite conditioning."""
 
 import copy

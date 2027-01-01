@@ -1,3 +1,4 @@
+# GroundControl: Diffusion timestep loss weighting utilities.
 """
 Loss weighting for diffusion models.
 """

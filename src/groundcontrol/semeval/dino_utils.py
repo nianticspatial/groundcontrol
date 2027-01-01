@@ -1,3 +1,4 @@
+# GroundControl: DINOv1 Vision Transformer architecture utilities for semantic evaluation.
 # Copyright (c) Facebook, Inc. and its affiliates.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");

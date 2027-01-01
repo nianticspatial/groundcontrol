@@ -1,3 +1,5 @@
+"""Exponential moving average (EMA) weight averaging utilities."""
+
 import pytorch_lightning as pl
 import torch
 import torch.nn as nn

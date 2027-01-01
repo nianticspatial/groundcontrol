@@ -1,3 +1,5 @@
+"""Base multi-view stereo dataset abstraction with satellite alignment support."""
+
 import abc
 import logging
 import random

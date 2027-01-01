@@ -1,3 +1,4 @@
+# GroundControl: Segment Anything (SAM) mask-based semantic similarity metric.
 """
 Segment Anything similarity metric for semantic evaluation.
 

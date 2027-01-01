@@ -1,3 +1,5 @@
+"""Core SEVA multi-view diffusion sampling pipeline."""
+
 from pathlib import Path
 
 import einops

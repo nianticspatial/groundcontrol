@@ -1,3 +1,5 @@
+"""Ray-guided satellite cross-attention inference pipeline."""
+
 import math
 from contextlib import nullcontext
 

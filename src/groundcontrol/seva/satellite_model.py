@@ -1,3 +1,4 @@
+# GroundControl: Satellite-conditioned SEVA U-Net wrapper with ray-guided cross-attention.
 """Satellite ray-guided cross-attention SEVA model used by this release."""
 
 import functools

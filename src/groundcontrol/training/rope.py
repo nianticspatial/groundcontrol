@@ -1,4 +1,6 @@
 # Implementation of 2D Rotary Position Embeddings (RoPE).
+"""2D/3D rotary position encoding helpers."""
+
 
 # This module provides a clean implementation of 2D Rotary Position Embeddings,
 # which extends the original RoPE concept to handle 2D spatial positions.

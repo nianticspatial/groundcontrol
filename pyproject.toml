@@ -1,7 +1,8 @@
 [project]
 name = "groundcontrol"
 version = "0.1.0"
-description = "Inference code for the satellite-conditioned SEVA model."
+description = "GroundControl: Satellite-conditioned multi-view diffusion for novel view synthesis."
+readme = "README.md"
 requires-python = ">=3.12"
 
 [tool.setuptools.packages.find]

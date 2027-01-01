@@ -1,3 +1,5 @@
+"""General logging and tensor utilities for evaluation."""
+
 from typing import Any
 
 import torch

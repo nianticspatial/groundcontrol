@@ -1,3 +1,5 @@
+"""Satellite-conditioned SEVA diffusion pipeline."""
+
 import torch
 import torch.nn.functional as F
 

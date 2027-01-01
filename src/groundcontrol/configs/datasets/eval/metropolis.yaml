@@ -1,3 +1,4 @@
+# Metropolis validation dataset configuration.
 name: metropolis
 # data_dir / satellite_dir are injected from paths.yaml at load time
 resolution: 576

@@ -1,3 +1,5 @@
+"""Helper utilities for satellite ray projection and feature sampling."""
+
 import os
 
 import torch
